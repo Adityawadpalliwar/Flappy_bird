@@ -1,0 +1,3 @@
+".\Objects\flappyBird.obj" 
+TO ".\Objects\Flappy_Bird" 
+PRINT(".\Listings\Flappy_Bird.m51") CODE( 0X0000-0X7FFF )

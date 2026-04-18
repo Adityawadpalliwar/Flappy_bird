@@ -1,0 +1,575 @@
+A51 MACRO ASSEMBLER  FLAPPYBIRD                                                           04/18/2026 11:39:55 PAGE     1
+
+
+MACRO ASSEMBLER A51 V8.2.7.0
+OBJECT MODULE PLACED IN .\Objects\flappyBird.obj
+ASSEMBLER INVOKED BY: C:\Keil_v5\C51\BIN\A51.EXE flappyBird.asm SET(SMALL) DEBUG PRINT(.\Listings\flappyBird.lst) OBJECT
+                      (.\Objects\flappyBird.obj) EP
+
+LOC  OBJ            LINE     SOURCE
+
+0000                   1     ORG 00H
+                       2     
+                       3     ; MEMORY STRUCTURE:
+                       4     ;       60H TO 67H: MAP & OBSTACLES
+                       5     ;       68H: BIRD POSITION (ONE-HOT ROW MASK FOR FIRST COLUMN)
+                       6     ;       69H: COUNTER FOR DELAY1
+                       7     ;       6AH: COUNTER FOR DELAY1
+                       8     ;       70H: RESERVED FOR LCD DELAYS
+                       9     ;       71H: STORES SCORE TO DISPLAY ON LCD (LSB)
+                      10     ;       72H: STORES SCORE TO DISPLAY ON LCD (MSB)
+                      11     
+                      12     ;THIS PROGRAM USES NONBLOCKING DELAYS
+                      13     ;NONBLOCKING DELAYS WORKING:
+                      14     ;       CLR A
+                      15     ;       ACALL DELAY
+                      16     ;       IF SUFFICIENT TIME HAS PASSED, A = #0FFH; ELSE A = #000H
+                      17     ;THIS WAY, PROGRAM DOES NOT STAY INSIDE A DELAY PROGRAM FOR THE ENTIRE DURATION OF THE DELAY
+                      18     
+0000 756000           19     MOV 60H, #000H
+0003 756100           20     MOV 61H, #000H
+0006 756200           21     MOV 62H, #000H
+0009 75637E           22     MOV 63H, #07EH
+000C 75643C           23     MOV 64H, #03CH
+000F 756518           24     MOV 65H, #018H
+0012 756600           25     MOV 66H, #000H
+0015 756700           26     MOV 67H, #000H
+0018 7F60             27     MOV R7, #60H;
+                      28     
+001A D2B7             29     SETB P3.7
+001C 31C2             30     ACALL LCDINITIALIZATION
+001E                  31     REP5:
+001E 116D             32     ACALL UPDATEDISPLAY
+0020 20B7FB           33     JB P3.7, REP5
+                      34     
+                      35     
+                      36     
+0023 756000           37     MOV 60H, #000H
+0026 756100           38     MOV 61H, #000H
+0029 756200           39     MOV 62H, #000H
+002C 756300           40     MOV 63H, #000H
+002F 756400           41     MOV 64H, #000H
+0032 756500           42     MOV 65H, #000H
+0035 756600           43     MOV 66H, #000H
+0038 756700           44     MOV 67H, #000H
+003B 756801           45     MOV 68H, #001H
+                      46     
+003E 757001           47     MOV 70H, #001H
+                      48     
+0041 757100           49     MOV 71H, #000H
+0044 757200           50     MOV 72H, #000H
+                      51     
+0047 7F60             52     MOV R7, #60H; 60H WILL BE THE STARTING BYTE OF MEMORY THAT WILL BE PRINTED ON LED MATRIX
+                      53     
+                      54     
+0049 11DB             55     ACALL STARTRANDOMIZER
+004B 31EA             56     ACALL PRINTSCORE
+                      57     
+A51 MACRO ASSEMBLER  FLAPPYBIRD                                                           04/18/2026 11:39:55 PAGE     2
+
+004D                  58     REPEAT:
+                      59     
+004D 308D06           60     JNB TF0, SKIP3
+0050 C28C             61     CLR TR0
+0052 C28D             62     CLR TF0
+0054 D28C             63     SETB TR0
+0056                  64     SKIP3:
+                      65     
+0056 3117             66     ACALL CREATEOBSTACLE
+                      67     
+0058 7400             68     MOV A, #00H
+005A 3130             69     ACALL DELAY1
+005C B4FF0A           70     CJNE A, #0FFH, SKIP2
+                      71     
+005F 11A2             72     ACALL UPDATEBIRD
+0061 11B9             73     ACALL CHECKCOLLISION
+0063 1192             74     ACALL SHIFTDISPLAYLEFT
+0065 31EA             75     ACALL PRINTSCORE
+0067 3150             76     ACALL SCORECOUNTER
+0069                  77     SKIP2:
+                      78     
+0069 116D             79     ACALL UPDATEDISPLAY
+006B 80E0             80     SJMP REPEAT
+                      81     
+                      82     ;------------------------------------------------------------------------------------------
+                             ---------------------
+                      83     
+006D                  84     UPDATEDISPLAY:
+006D 7800             85     MOV R0, #00H; COUNTER TO COUNT FROM 0 TO 8 
+006F 75F001           86     MOV B, #01H ; ACTS AS COLUMN SELECTOR
+                      87     
+0072                  88     REP1:
+0072 E8               89     MOV A, R0
+0073 2F               90     ADD A, R7       ; 60H TO 67H WILL STORE THE DATA THATS DISPLAYED ON LED MATRIX
+0074 F9               91     MOV R1, A
+0075 E7               92     MOV A, @R1
+                      93     
+0076 B80002           94     CJNE R0, #00H, SKIPBIRD
+0079 4568             95     ORL A, 68H
+007B                  96     SKIPBIRD:
+                      97     
+007B 85F080           98     MOV P0, B   ; P0 IS USED TO SELECT COLUMN
+007E F5A0             99     MOV P2, A       ; P2 IS USED TO DISPLAY COLUMN DATA FROM MEMORY
+0080 00              100     NOP
+0081 00              101     NOP
+0082 00              102     NOP
+0083 00              103     NOP
+0084 00              104     NOP
+0085 00              105     NOP
+0086 00              106     NOP
+0087 00              107     NOP
+                     108     
+0088 08              109     INC R0          
+0089 E5F0            110     MOV A, B        ; SHIFTING SO THAT NEXT COLUMN CAN BE PRINTED
+008B 23              111     RL A
+008C F5F0            112     MOV B, A
+                     113     
+008E B808E1          114     CJNE R0, #08H, REP1 
+0091 22              115     RET
+                     116     
+                     117     ;------------------------------------------------------------------------------------------
+                             ---------------------
+                     118     
+0092                 119     SHIFTDISPLAYLEFT:
+0092 7801            120     MOV R0, #01H; COUNTER TO COUNT FROM 0 TO 8 
+                     121     
+A51 MACRO ASSEMBLER  FLAPPYBIRD                                                           04/18/2026 11:39:55 PAGE     3
+
+0094                 122     REP2:
+0094 E8              123     MOV A, R0
+0095 2F              124     ADD A, R7       ; 60H TO 67H STORES THE DATA THATS DISPLAYED ON LED MATRIX
+0096 F9              125     MOV R1, A
+0097 E7              126     MOV A, @R1  
+0098 19              127     DEC R1      ; HERE DATA FROM iTH COLUMN IS SHIFTED TO i-1TH COLUMN TO SHIFT WHOLE DISPLAY T
+                             O THE LEFT 
+0099 F7              128     MOV @R1, A
+                     129     
+009A 08              130     INC R0
+009B B808F6          131     CJNE R0, #08H, REP2
+009E 756700          132     MOV 67H, #00H
+00A1 22              133     RET
+                     134     
+                     135     ;------------------------------------------------------------------------------------------
+                             ---------------------
+                     136     
+00A2                 137     UPDATEBIRD:
+                     138     ; P3.7 IS USED AS THE FLAP BUTTON. ADDING PULL UP REGISTER AND BUTTON TO GROUD
+                     139     ;ACTIVE LOW.
+00A2 30B70A          140     JNB P3.7, BIRDUP
+                     141     
+00A5                 142     BIRDDOWN:
+00A5 E568            143     MOV A, 68H
+00A7 B48001          144     CJNE A, #80H, BIRDDOWNSTEP
+00AA 22              145     RET
+                     146     
+00AB                 147     BIRDDOWNSTEP:
+00AB 23              148     RL A
+00AC F568            149     MOV 68H, A
+00AE 22              150     RET
+                     151     
+00AF                 152     BIRDUP:
+00AF E568            153     MOV A, 68H
+00B1 B40101          154     CJNE A, #01H, BIRDUPSTEP
+00B4 22              155     RET
+                     156     
+00B5                 157     BIRDUPSTEP:
+00B5 03              158     RR A
+00B6 F568            159     MOV 68H, A
+00B8 22              160     RET
+                     161     
+                     162     ;------------------------------------------------------------------------------------------
+                             ---------------------
+                     163     
+00B9                 164     CHECKCOLLISION:
+00B9 E560            165     MOV A, 60H
+00BB 5568            166     ANL A, 68H
+00BD 6002            167     JZ NOCOLLISION
+00BF 8001            168     SJMP GAMEOVER
+                     169     
+00C1                 170     NOCOLLISION:
+00C1 22              171     RET
+                     172     
+00C2                 173     GAMEOVER:
+                     174     
+00C2 74C0            175     MOV A, #0C0H;
+00C4 31B4            176     ACALL CMD
+00C6 00              177     NOP
+                     178     
+00C7 7E00            179     MOV R6, #00H
+00C9 900264          180     MOV DPTR, #ENDMSG
+                     181     
+00CC                 182     REP7:
+00CC EE              183     MOV A, R6
+00CD 93              184     MOVC A, @A + DPTR
+A51 MACRO ASSEMBLER  FLAPPYBIRD                                                           04/18/2026 11:39:55 PAGE     4
+
+00CE B40002          185     CJNE A, #00H, SKIP13
+00D1 8006            186     SJMP REP6
+00D3                 187     SKIP13:
+00D3 31BB            188     ACALL DAT
+00D5 00              189     NOP
+00D6 0E              190     INC R6
+00D7 80F3            191     SJMP REP7
+00D9                 192     REP6:
+00D9 80FE            193     SJMP REP6
+                     194     
+                     195     ;------------------------------------------------------------------------------------------
+                             ---------------------
+                     196     
+00DB                 197     STARTRANDOMIZER:
+00DB 758906          198     MOV TMOD, #06H; -> SETTING TIMER0 AS COUNTER, MODE 0
+00DE 758AFA          199     MOV TL0, #0FAH
+00E1 758CFA          200     MOV TH0, #0FAH
+00E4 D2B4            201     SETB P3.4
+00E6 C28D            202     CLR TF0
+00E8 D28C            203     SETB TR0
+00EA 22              204     RET
+                     205     
+                     206     ;------------------------------------------------------------------------------------------
+                             ---------------------
+                     207     
+00EB                 208     RUNRANDOMIZER:
+                     209     
+00EB 75F000          210     MOV B, #00H
+00EE E58A            211     MOV A, TL0
+00F0 B4FA03          212     CJNE A, #0FAH, NEXT1
+00F3 75F0F8          213     MOV B, #11111000B
+00F6                 214     NEXT1:
+00F6 B4FB03          215     CJNE A, #0FBH, NEXT2
+00F9 75F0F1          216     MOV B, #11110001B
+00FC                 217     NEXT2:
+00FC B4FC03          218     CJNE A, #0FCH, NEXT3
+00FF 75F0E3          219     MOV B, #11100011B
+0102                 220     NEXT3:
+0102 B4FD03          221     CJNE A, #0FDH, NEXT4
+0105 75F0C7          222     MOV B, #11000111B
+0108                 223     NEXT4:
+0108 B4FE03          224     CJNE A, #0FEH, NEXT5
+010B 75F08F          225     MOV B, #10001111B
+010E                 226     NEXT5:
+010E B4FF03          227     CJNE A, #0FFH, NEXT6
+0111 75F01F          228     MOV B, #00011111B
+0114                 229     NEXT6:
+                     230     
+0114 E5F0            231     MOV A, B
+0116 22              232     RET
+                     233     
+                     234     ;------------------------------------------------------------------------------------------
+                             ---------------------
+                     235     
+0117                 236     CREATEOBSTACLE:
+0117 E564            237     MOV A, 64H
+0119 B40013          238     CJNE A, #00H, SKIP1
+011C E565            239     MOV A, 65H
+011E B4000E          240     CJNE A, #00H, SKIP1
+0121 E566            241     MOV A, 66H
+0123 B40009          242     CJNE A, #00H, SKIP1
+0126 E567            243     MOV A, 67H
+0128 B40004          244     CJNE A, #00H, SKIP1
+                     245     
+012B 11EB            246     ACALL RUNRANDOMIZER
+012D F567            247     MOV 67H, A
+A51 MACRO ASSEMBLER  FLAPPYBIRD                                                           04/18/2026 11:39:55 PAGE     5
+
+012F                 248     SKIP1:
+012F 22              249     RET
+                     250     
+                     251     ;------------------------------------------------------------------------------------------
+                             ---------------------
+                     252     
+0130                 253     DELAY1:
+0130 E569            254     MOV A, 69H
+0132 75F001          255     MOV B, #01H
+0135 25F0            256     ADD A, B
+0137 F569            257     MOV 69H, A
+0139 5012            258     JNC NOCARRY
+013B E56A            259     MOV A, 6AH
+013D 25F0            260     ADD A, B
+013F F56A            261     MOV 6AH, A
+0141 B40509          262     CJNE A, #05H, NOCARRY
+0144 756900          263     MOV 69H, #00H
+0147 756A00          264     MOV 6AH, #00H
+014A 74FF            265     MOV A, #0FFH
+014C 22              266     RET
+014D                 267     NOCARRY:
+014D 7400            268     MOV A, #000H
+014F 22              269     RET
+                     270     
+                     271     ;------------------------------------------------------------------------------------------
+                             ---------------------
+                     272     
+0150                 273     SCORECOUNTER:
+0150 E560            274     MOV A, 60H
+0152 B40001          275     CJNE A, #00H, SKIP4
+0155 22              276     RET
+0156                 277     SKIP4:
+0156 E571            278     MOV A, 71H
+0158 75F00F          279     MOV B, #00FH
+015B 55F0            280     ANL A, B
+015D B40924          281     CJNE A, #09H, SKIP5
+0160 E571            282     MOV A, 71H
+0162 75F0F0          283     MOV B, #0F0H
+0165 55F0            284     ANL A, B
+0167 B49020          285     CJNE A, #90H, SKIP6
+016A E572            286     MOV A, 72H
+016C 75F00F          287     MOV B, #00FH
+016F 55F0            288     ANL A, B
+0171 B40925          289     CJNE A, #09H, SKIP7
+0174 E572            290     MOV A, 72H
+0176 75F0F0          291     MOV B, #0F0H
+0179 55F0            292     ANL A, B
+017B B49024          293     CJNE A, #90H, SKIP8
+                     294     
+017E 757100          295     MOV 71H, #00H
+0181 757200          296     MOV 72H, #00H
+                     297     
+0184                 298     SKIP5:
+0184 E571            299     MOV A, 71H
+0186 04              300     INC A
+0187 F571            301     MOV 71H, A
+0189 22              302     RET
+018A                 303     SKIP6:
+018A E571            304     MOV A, 71H
+018C 75F0F0          305     MOV B, #0F0H
+018F 55F0            306     ANL A, B
+0191 75F010          307     MOV B, #10H
+0194 25F0            308     ADD A, B
+0196 F571            309     MOV 71H, A
+0198 22              310     RET
+0199                 311     SKIP7:
+A51 MACRO ASSEMBLER  FLAPPYBIRD                                                           04/18/2026 11:39:55 PAGE     6
+
+0199 757100          312     MOV 71H, #00H
+019C E572            313     MOV A, 72H
+019E 04              314     INC A
+019F F572            315     MOV 72H, A
+01A1 22              316     RET
+01A2                 317     SKIP8:
+01A2 757100          318     MOV 71H, #00H
+01A5 E572            319     MOV A, 72H
+01A7 75F0F0          320     MOV B, #0F0H
+01AA 55F0            321     ANL A, B
+01AC 75F010          322     MOV B, #10H
+01AF 25F0            323     ADD A, B
+01B1 F572            324     MOV 72H, A
+01B3 22              325     RET
+                     326     
+                     327     ;------------------------------------------------------------------------------------------
+                             ---------------------
+                     328     
+01B4                 329     CMD:
+01B4 C2B2            330     CLR P3.2
+01B6 F590            331     MOV P1, A
+01B8 513E            332     ACALL EXECUTELCD
+01BA 22              333     RET
+                     334     
+01BB                 335     DAT:
+01BB D2B2            336     SETB P3.2
+01BD F590            337     MOV P1, A
+01BF 513E            338     ACALL EXECUTELCD
+01C1 22              339     RET
+                     340     
+                     341     ;------------------------------------------------------------------------------------------
+                             ---------------------
+                     342     
+01C2                 343     LCDINITIALIZATION:
+01C2 7438            344     MOV A, #38H; 2 line 8 bit mode
+01C4 31B4            345     ACALL CMD
+01C6 00              346     NOP
+                     347     
+01C7 740E            348     MOV A, #0EH; display on cursor blink
+01C9 31B4            349     ACALL CMD 
+01CB 00              350     NOP
+                     351     
+                     352     
+01CC 7E00            353     MOV R6, #00H
+01CE 90024E          354     MOV DPTR, #MSG
+                     355     
+01D1                 356     REP4:
+01D1 EE              357     MOV A, R6
+01D2 93              358     MOVC A, @A + DPTR
+01D3 B40001          359     CJNE A, #00H, SKIP11
+01D6 22              360     RET
+01D7                 361     SKIP11:
+01D7 BE1009          362     CJNE R6, #10H, SKIP12
+01DA F5F0            363     MOV B, A
+01DC 74C0            364     MOV A, #0C0H
+01DE 31B4            365     ACALL CMD
+01E0 00              366     NOP
+01E1 E5F0            367     MOV A, B
+01E3                 368     SKIP12:
+01E3 31BB            369     ACALL DAT 
+01E5 00              370     NOP
+01E6 0E              371     INC R6
+01E7 80E8            372     SJMP REP4
+                     373     
+01E9 22              374     RET
+                     375     
+A51 MACRO ASSEMBLER  FLAPPYBIRD                                                           04/18/2026 11:39:55 PAGE     7
+
+                     376     ;------------------------------------------------------------------------------------------
+                             ---------------------
+                     377     
+01EA                 378     PRINTSCORE:
+                     379     
+01EA 75F030          380     MOV B, #30H
+                     381     
+01ED 7401            382     MOV A, #01H; clear screen
+01EF 31B4            383     ACALL CMD
+                     384     
+01F1 7480            385     MOV A, #80H; cursor set to first line beginning
+01F3 31B4            386     ACALL CMD
+                     387     
+01F5 7420            388     MOV A, #' '
+01F7 31BB            389     ACALL DAT
+01F9 7453            390     MOV A, #'S'
+01FB 31BB            391     ACALL DAT
+01FD 7443            392     MOV A, #'C'
+01FF 31BB            393     ACALL DAT
+0201 744F            394     MOV A, #'O'
+0203 31BB            395     ACALL DAT
+0205 7452            396     MOV A, #'R'
+0207 31BB            397     ACALL DAT
+0209 7445            398     MOV A, #'E'
+020B 31BB            399     ACALL DAT
+020D 743A            400     MOV A, #':'
+020F 31BB            401     ACALL DAT
+0211 7420            402     MOV A, #' '
+0213 31BB            403     ACALL DAT
+                     404     
+0215 E572            405     MOV A, 72H
+0217 23              406     RL A
+0218 23              407     RL A
+0219 23              408     RL A
+021A 23              409     RL A
+021B 540F            410     ANL A, #0FH
+021D 25F0            411     ADD A, B
+021F 31BB            412     ACALL DAT
+                     413     
+0221 E572            414     MOV A, 72H
+0223 540F            415     ANL A, #0FH
+0225 25F0            416     ADD A, B
+0227 31BB            417     ACALL DAT
+                     418     
+0229 E571            419     MOV A, 71H
+022B 23              420     RL A
+022C 23              421     RL A
+022D 23              422     RL A
+022E 23              423     RL A
+022F 540F            424     ANL A, #0FH
+0231 25F0            425     ADD A, B
+0233 31BB            426     ACALL DAT
+                     427     
+0235 E571            428     MOV A, 71H
+0237 540F            429     ANL A, #0FH
+0239 25F0            430     ADD A, B
+023B 31BB            431     ACALL DAT
+                     432     
+023D 22              433     RET
+                     434     
+                     435     ;------------------------------------------------------------------------------------------
+                             ---------------------
+                     436     
+023E                 437     EXECUTELCD:
+023E D2B3            438     SETB P3.3
+0240                 439     REP3:
+A51 MACRO ASSEMBLER  FLAPPYBIRD                                                           04/18/2026 11:39:55 PAGE     8
+
+0240 E570            440     MOV A, 70H
+0242 04              441     INC A
+0243 F570            442     MOV 70H, A
+0245 B40FF8          443     CJNE A, #0FH, REP3
+0248 757000          444     MOV 70H, #00H
+024B C2B3            445     CLR P3.3
+024D 22              446     RET
+                     447     
+                     448     ;------------------------------------------------------------------------------------------
+                             ---------------------
+                     449     
+024E                 450     MSG:
+024E 50524553        451     DB "PRESS BUTTON TO START", 0
+0252 53204255                
+0256 54544F4E                
+025A 20544F20                
+025E 53544152                
+0262 5400                    
+                     452             
+0264                 453     ENDMSG:
+0264 2047414D        454     DB " GAME OVER", 0
+0268 45204F56                
+026C 455200                  
+                     455             
+                     456     END
+A51 MACRO ASSEMBLER  FLAPPYBIRD                                                           04/18/2026 11:39:55 PAGE     9
+
+SYMBOL TABLE LISTING
+------ ----- -------
+
+
+N A M E             T Y P E  V A L U E   ATTRIBUTES
+
+B. . . . . . . . .  D ADDR   00F0H   A   
+BIRDDOWN . . . . .  C ADDR   00A5H   A   
+BIRDDOWNSTEP . . .  C ADDR   00ABH   A   
+BIRDUP . . . . . .  C ADDR   00AFH   A   
+BIRDUPSTEP . . . .  C ADDR   00B5H   A   
+CHECKCOLLISION . .  C ADDR   00B9H   A   
+CMD. . . . . . . .  C ADDR   01B4H   A   
+CREATEOBSTACLE . .  C ADDR   0117H   A   
+DAT. . . . . . . .  C ADDR   01BBH   A   
+DELAY1 . . . . . .  C ADDR   0130H   A   
+ENDMSG . . . . . .  C ADDR   0264H   A   
+EXECUTELCD . . . .  C ADDR   023EH   A   
+GAMEOVER . . . . .  C ADDR   00C2H   A   
+LCDINITIALIZATION.  C ADDR   01C2H   A   
+MSG. . . . . . . .  C ADDR   024EH   A   
+NEXT1. . . . . . .  C ADDR   00F6H   A   
+NEXT2. . . . . . .  C ADDR   00FCH   A   
+NEXT3. . . . . . .  C ADDR   0102H   A   
+NEXT4. . . . . . .  C ADDR   0108H   A   
+NEXT5. . . . . . .  C ADDR   010EH   A   
+NEXT6. . . . . . .  C ADDR   0114H   A   
+NOCARRY. . . . . .  C ADDR   014DH   A   
+NOCOLLISION. . . .  C ADDR   00C1H   A   
+P0 . . . . . . . .  D ADDR   0080H   A   
+P1 . . . . . . . .  D ADDR   0090H   A   
+P2 . . . . . . . .  D ADDR   00A0H   A   
+P3 . . . . . . . .  D ADDR   00B0H   A   
+PRINTSCORE . . . .  C ADDR   01EAH   A   
+REP1 . . . . . . .  C ADDR   0072H   A   
+REP2 . . . . . . .  C ADDR   0094H   A   
+REP3 . . . . . . .  C ADDR   0240H   A   
+REP4 . . . . . . .  C ADDR   01D1H   A   
+REP5 . . . . . . .  C ADDR   001EH   A   
+REP6 . . . . . . .  C ADDR   00D9H   A   
+REP7 . . . . . . .  C ADDR   00CCH   A   
+REPEAT . . . . . .  C ADDR   004DH   A   
+RUNRANDOMIZER. . .  C ADDR   00EBH   A   
+SCORECOUNTER . . .  C ADDR   0150H   A   
+SHIFTDISPLAYLEFT .  C ADDR   0092H   A   
+SKIP1. . . . . . .  C ADDR   012FH   A   
+SKIP11 . . . . . .  C ADDR   01D7H   A   
+SKIP12 . . . . . .  C ADDR   01E3H   A   
+SKIP13 . . . . . .  C ADDR   00D3H   A   
+SKIP2. . . . . . .  C ADDR   0069H   A   
+SKIP3. . . . . . .  C ADDR   0056H   A   
+SKIP4. . . . . . .  C ADDR   0156H   A   
+SKIP5. . . . . . .  C ADDR   0184H   A   
+SKIP6. . . . . . .  C ADDR   018AH   A   
+SKIP7. . . . . . .  C ADDR   0199H   A   
+SKIP8. . . . . . .  C ADDR   01A2H   A   
+SKIPBIRD . . . . .  C ADDR   007BH   A   
+STARTRANDOMIZER. .  C ADDR   00DBH   A   
+TF0. . . . . . . .  B ADDR   0088H.5 A   
+TH0. . . . . . . .  D ADDR   008CH   A   
+TL0. . . . . . . .  D ADDR   008AH   A   
+TMOD . . . . . . .  D ADDR   0089H   A   
+TR0. . . . . . . .  B ADDR   0088H.4 A   
+UPDATEBIRD . . . .  C ADDR   00A2H   A   
+UPDATEDISPLAY. . .  C ADDR   006DH   A   
+
+
+REGISTER BANK(S) USED: 0 
+
+
+ASSEMBLY COMPLETE.  0 WARNING(S), 0 ERROR(S)
