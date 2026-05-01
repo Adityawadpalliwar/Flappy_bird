@@ -205,5 +205,8 @@ Through this project, I gained hands-on experience in:
 # Author
 
 **Abhinav Krishna Binoy**  
-Electronics and Communication Engineering  
-Embedded Systems | Hardware Design | Digital Systems | Semiconductor Enthusiast
+Electronics and Communication Engineering , NITT
+
+**Aditya Wadpalliwar**  
+Electronics and Communication Engineering , NITT
+
